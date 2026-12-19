@@ -1,7 +1,7 @@
 # go2rtc-nack
 
-[go2rtc](https://github.com/AlexxIT/go2rtc) with WebRTC fixes taken from
-open upstream pull requests, plus a camera talkback feature, pinned as patch files in `patches/`:
+[go2rtc](https://github.com/AlexxIT/go2rtc) with upstream WebRTC fixes and a downstream camera talkback feature.
+The original WebRTC patches are kept for older upstream tags:
 
 | Patch | Upstream PR | What it does |
 |---|---|---|
@@ -33,8 +33,11 @@ Tags:
 `.github/workflows/build.yml` runs daily. When upstream publishes a new release
 it clones that tag, runs `apply-patches.sh`, builds, runs the tests of the
 patched packages, smoke-tests and pushes. A patch that no longer applies fails
-the build rather than shipping an unpatched image. A patch upstream has already
-merged is detected and skipped; delete it from `patches/` when convenient.
+the build rather than shipping an unpatched image. Stable go2rtc v1.x releases
+from v1.10.0 already include the WebRTC fixes (patches `0001`–`0004`) in
+upstream form; the script skips those patches but still requires `0005`
+(talkback) to apply. For older versions and unrecognized refs, the script
+keeps its exact reverse-application check.
 
 To refresh a patch from an updated upstream PR, export its commits with
 `git format-patch` and replace the file.

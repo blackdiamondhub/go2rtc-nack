@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Apply patches/*.patch in order to the go2rtc checkout in the current directory.
-# The patches come from stacked upstream PRs, so upstream merges them in order:
-# skip the longest leading run that upstream already contains, apply the rest.
+# go2rtc v1.10.0 integrated patches 0001–0004 with upstream edits, so
+# exact reverse application no longer identifies that stack on those releases.
+# For older or unrecognized refs, keep the exact reverse-application check.
 # A patch that neither applies nor is already upstream fails the build.
 set -euo pipefail
 dir=$(cd "$(dirname "$0")" && pwd)/patches
@@ -18,10 +19,22 @@ upstream_prefix() {
   return $ok
 }
 
+tag=$(git describe --tags --exact-match HEAD 2>/dev/null || true)
 skip=0
-for ((k = n; k > 0; k--)); do
-  if upstream_prefix "$k"; then skip=$k; break; fi
-done
+if [[ $tag =~ ^v1[.](0|[1-9][0-9]*)[.](0|[1-9][0-9]*)$ ]] &&
+    (( BASH_REMATCH[1] >= 10 )); then
+  # Skip only the specific patches known to have shipped upstream.
+  for patch in "${patches[@]}"; do
+    case "$(basename "$patch")" in
+      000[1-4]-*) ((skip += 1)) ;;
+      *) break ;;
+    esac
+  done
+else
+  for ((k = n; k > 0; k--)); do
+    if upstream_prefix "$k"; then skip=$k; break; fi
+  done
+fi
 
 for ((i = 0; i < n; i++)); do
   name=$(basename "${patches[i]}")
